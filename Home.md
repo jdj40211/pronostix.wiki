@@ -4,10 +4,10 @@ Plataforma de proyecciones estadísticas para apuestas deportivas. Muestra
 probabilidades por mercado; nunca recibe apuestas. Los cobros (suscripción y pase
 premium) pasan por una pasarela de pago propia.
 
-**Repositorio:** [jdj40211/pronostix](https://github.com/jdj40211/pronostix) ·
-Django 5.2.17 + DRF 3.16.1 · rama `main`
-**Equipo:** Juan David Sierra, Juan José Palacio, Camilo Soto
-**Curso:** Tópicos Especiales en Ingeniería de Software, EAFIT 2026-2
+- **Repositorio:** [jdj40211/pronostix](https://github.com/jdj40211/pronostix)
+- **Stack:** Django 5.2.17 + DRF 3.16.1, rama `main`
+- **Equipo:** Juan David Sierra, Juan José Palacio, Camilo Soto
+- **Curso:** Tópicos Especiales en Ingeniería de Software, EAFIT 2026-2
 
 ---
 
