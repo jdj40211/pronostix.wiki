@@ -89,17 +89,46 @@ sequenceDiagram
 ## Snippet clave
 
 ```python
-# services.py
-def crear(self, request, evento_id):
-    orden = (
-        self.builder
-        .para_usuario(self._usuario(request))
-        .con_pase_de(evento)
-        .build()
+# ventas/services.py
+def crear_api(self, request, evento_id):
+    evento = self._evento(evento_id)
+
+    usuario = usuario_de(request)
+    ya_pagado = LineaOrden.objects.filter(
+        evento=evento,
+        concepto='pase',
+        orden__usuario=usuario,
+        orden__estado='pagada',
+    ).exists()
+    if ya_pagado:
+        raise ConflictoNegocio('Ya existe un pase pagado para este evento.')
+
+    try:
+        orden = (
+            self.builder
+            .para_usuario(usuario)
+            .con_pase_de(evento)
+            .build()
+        )
+    except ValueError as exc:
+        raise ConflictoNegocio(str(exc)) from exc
+
+    transaccion = Transaccion.objects.create(
+        orden=orden,
+        monto=orden.total,
+        moneda=orden.moneda,
     )
-    transaccion = Transaccion.objects.create(orden=orden, monto=orden.total)
-    self.pasarela.procesar(transaccion)
+    if not self.pasarela.procesar(transaccion):
+        orden.delete()
+        raise ValueError('La pasarela rechazo el pago.')
+    orden.confirmar_pago()
+    return {'orden': orden, 'transaccion': transaccion, 'evento': evento}
 ```
+
+`crear_api` es el caso de uso completo y lo consumen las dos capas: `ComprarPaseAPIView`
+lo llama directo y lo traduce a JSON, mientras `CompraService.crear` lo envuelve para la
+vista HTML. El usuario se resuelve con `usuario_de(request)`, una funcion de modulo de
+`ventas/services.py`, no un metodo de la clase.
 
 ## Cómo demostrar MOCK vs REAL
 
