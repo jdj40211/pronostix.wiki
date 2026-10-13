@@ -30,7 +30,7 @@ classDiagram
     class CompraService {
         -pasarela
         -builder
-        +preparar(evento_id)
+        +preparar(request, evento_id)
         +crear(request, evento_id)
     }
     class OrdenBuilder {
@@ -94,13 +94,7 @@ def crear_api(self, request, evento_id):
     evento = self._evento(evento_id)
 
     usuario = usuario_de(request)
-    ya_pagado = LineaOrden.objects.filter(
-        evento=evento,
-        concepto='pase',
-        orden__usuario=usuario,
-        orden__estado='pagada',
-    ).exists()
-    if ya_pagado:
+    if AccesoMercado.tiene_pase(usuario, evento):
         raise ConflictoNegocio('Ya existe un pase pagado para este evento.')
 
     try:
@@ -130,6 +124,14 @@ lo llama directo y lo traduce a JSON, mientras `CompraService.crear` lo envuelve
 vista HTML. El usuario se resuelve con `usuario_de(request)`, una funcion de modulo de
 `ventas/services.py`, no un metodo de la clase.
 
+La pregunta "¿este usuario ya pagó el pase?" antes era una consulta a `LineaOrden` escrita
+dentro del servicio. Ahora vive en `AccesoMercado.tiene_pase` (`ventas/domain/acceso.py`),
+la misma clase que decide si un mercado premium se muestra. Así el servicio, el catálogo
+("Pase activo") y la pantalla de compra responden lo mismo con una sola consulta.
+
+Antes de pagar, `CompraService.preparar` le entrega a la pantalla el evento, el IVA y el
+total ya calculados con `CalculadorImpuestos`, para que la plantilla no haga aritmética.
+
 ## Cómo demostrar MOCK vs REAL
 
 ```powershell
@@ -139,4 +141,15 @@ $env:ENV_TYPE="MOCK"; python manage.py runserver
 # Pasarela propia: escribe pasarela_CAMILO_SOTO.log
 $env:ENV_TYPE="REAL"; python manage.py runserver
 ```
+
+En Docker Compose el contenedor `web_django` arranca con `ENV_TYPE=REAL`; para probar el
+mock basta cambiar esa variable en `docker-compose.yml`, sin tocar código.
+
+Pruebas que lo respaldan: `test_mock_usa_consola`, `test_real_usa_pasarela_propia`,
+`test_orquesta_builder_y_pasarela` y las cuatro del Builder (`test_build_valida_y_calcula_total_con_iva`,
+`test_rechaza_datos_incompletos`, `test_rechaza_evento_finalizado`, `test_rechaza_plan_gratuito`).
+
+---
+
+Ver también: [[Justificación de la estructura de carpetas]] · [[Preparación para un API Gateway]]
 
