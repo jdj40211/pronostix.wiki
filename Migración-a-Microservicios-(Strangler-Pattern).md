@@ -232,6 +232,10 @@ docker compose up -d --build
 docker compose ps        # db, web_django, pronosticos_flask y nginx en estado Up
 ```
 
+Si el puerto 80 ya está ocupado en la máquina, Nginx se puede publicar en otro sin tocar
+archivos: `$env:NGINX_PORT='8080'; docker compose up -d --build` (y los `curl` van a
+`localhost:8080`).
+
 Ruta vieja, atendida por Django:
 
 ```bash
@@ -290,3 +294,8 @@ El patrón del estrangulador es incremental, y este es el primer paso, no el úl
   habla. Es cierto dentro de la red de Docker, pero no es una garantía de seguridad.
 - **Sin límite de tasa ni caché** en la ruta v2. Nginx podría cachear respuestas
   idénticas, porque el cálculo es determinista para la misma entrada.
+
+---
+
+Ver también: [[Justificación de la estructura de carpetas]] (por qué el motor ya estaba
+aislado) · [[Preparación para un API Gateway]] (qué parte de un Gateway ya hace Nginx)
