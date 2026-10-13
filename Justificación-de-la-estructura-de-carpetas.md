@@ -8,6 +8,10 @@ qué prueba de la suite respalda cada afirmación.
 Estado verificado el 3 de septiembre de 2026 sobre la rama `main`
 (commit `51038a2`, Django 5.2.17, DRF 3.16.1, 21 de 21 pruebas en verde).
 
+Revisado el 12 de octubre de 2026 (commit `5b2242a`, 27 de 27 pruebas en verde): las
+referencias a archivo y línea apuntan al código actual. Las cifras del refactor (las 49
+líneas, las 1256 líneas del dominio) se dejan como estaban, porque describen ese momento.
+
 ---
 
 ## 1. El problema que teníamos
@@ -44,15 +48,16 @@ importan nada de Django: solo `decimal`. Son funciones puras sobre datos.
 
 Cuando apareció `EventoListAPIView`, ese `select_related` tenía que existir también en
 la API. Dos lugares para el mismo `JOIN`, dos lugares para olvidar una tabla. Hoy hay
-uno solo: `CatalogoService.listar()` en `ventas/services.py:104`, llamado desde
-`ventas/views.py:12` (HTML) y desde `ventas/api/views.py:14` (JSON).
+uno solo: `CatalogoService.listar()` en `ventas/services.py:90`, llamado desde
+`ventas/views.py:12` (HTML, a través de `CatalogoService.portada`) y desde
+`ventas/api/views.py:14` (JSON).
 
 **c) "El evento no existe" no tenía una sola respuesta.** La vista web dejaba reventar
 el `Evento.DoesNotExist` de Django. La API necesitaba un 404 en JSON. Si cada capa
 atrapa la excepción del ORM por su cuenta, el significado de negocio queda repartido.
-Hoy `CompraService._evento` (`ventas/services.py:25`) traduce una única vez el
+Hoy `CompraService._evento` (`ventas/services.py:37`) traduce una única vez el
 `DoesNotExist` a `EventoNoEncontrado`, y cada capa decide cómo se ve: `Http404` en
-`ventas/views.py:29`, `404 JSON` en `ventas/api/views.py:27`.
+`ventas/views.py:25`, `404 JSON` en `ventas/api/views.py:28`.
 
 **d) La decisión de pasarela se iba a repetir en cada vista.** El `if` que elige entre
 la pasarela simulada y la real depende de una variable de entorno. Si vive en la vista,
@@ -112,7 +117,7 @@ correr sin Django, el punto de corte ya está identificado.
 
 ## 3. Cómo demostramos que la separación es real
 
-Una estructura de carpetas puede ser puro decorado. Estas son las cuatro pruebas de que
+Una estructura de carpetas puede ser puro decorado. Estas son las cinco pruebas de que
 en Pronostix no lo es, cada una falsable.
 
 **a) El mismo caso de uso sale por dos puertas sin duplicar una línea de lógica.**
@@ -137,6 +142,13 @@ aritmética propia. El IVA lo calcula `CalculadorImpuestos`, no el servicio.
 
 Comprobación adicional que cualquiera puede correr sobre el repositorio:
 `ventas/views.py` no importa `models` y no contiene ninguna llamada al ORM.
+
+**e) Una funcionalidad nueva entra por el dominio, no por la vista.** Mostrar "Pase
+activo" en el catálogo, en el detalle y en la pantalla de compra se hizo agregando
+`tiene_pase` y `eventos_con_pase` a `domain/acceso.py` y exponiéndolos desde los
+servicios. Las vistas no cambiaron de tamaño y siguen sin tocar el ORM. Verificado por
+`test_con_pase_muestra_pase_activo`, `test_sin_pase_ofrece_comprar` y
+`test_con_pase_no_ofrece_pagar_otra_vez`.
 
 ---
 
@@ -178,6 +190,9 @@ conviviendo y probadas.
 | El derecho de uso vive en `domain/acceso.py`, no en la vista | `test_premium_bloqueado_sin_pase`, `test_premium_se_abre_con_pase_pagado`, `test_premium_se_abre_con_plan_vigente`, `test_moneyline_free_siempre_visible` |
 | El motor de pronóstico es coherente y aislado | `test_futbol_moneyline_suma_uno` |
 | La capa web es delgada y usa los mismos servicios | `test_get_muestra_formulario`, `test_post_crea_orden_pagada`, `test_get_muestra_mercados` |
+| El IVA que ve el usuario lo calcula el dominio, no la plantilla | `test_get_muestra_iva_y_total_antes_de_pagar` |
+| El derecho de uso se reutiliza en todas las pantallas | `test_con_pase_muestra_pase_activo`, `test_sin_pase_ofrece_comprar`, `test_con_pase_no_ofrece_pagar_otra_vez` |
+| "El evento no existe" tiene una sola traducción en la web | `test_evento_inexistente_404_con_diseno_propio` |
 | El mismo caso de uso responde por HTML y por JSON | `test_post_crea_orden_pagada` + `test_post_crea_orden_201` |
 | La API traduce excepciones de dominio a códigos HTTP | `test_post_evento_inexistente_404`, `test_post_evento_finalizado_409`, `test_post_sin_evento_id_400` |
 
@@ -185,10 +200,22 @@ Reproducible con:
 
 ```
 python manage.py test
-Ran 21 tests in 0.715s
+Ran 27 tests in 13.648s
 OK
 ```
 
 ---
 
-Ver también: [[Preparación para un API Gateway]]
+## 6. Qué pasó con esta estructura en el Taller 02
+
+La separación se puso a prueba cuando tocó sacar un módulo del monolito. El motor de
+pronósticos salió a Flask casi sin fricción porque `domain/modelo.py` ya no importaba
+nada de Django: se copió la lógica a `microservicio_pronosticos/motor.py` y no hubo que
+desenredar modelos ni vistas. Los módulos que sí tocan el ORM (`acceso.py`,
+`builders.py`, el límite que reconocemos en la sección 2) son justo los que la matriz
+de decisión dejó en Django. El detalle está en
+[[Migración a Microservicios (Strangler Pattern)]].
+
+---
+
+Ver también: [[Implementación del Patrón Creacional]] · [[Preparación para un API Gateway]]

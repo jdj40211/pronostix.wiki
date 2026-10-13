@@ -7,6 +7,10 @@ falta de verdad para que ese Gateway exista.
 Estado verificado el 3 de septiembre de 2026 sobre la rama `main`
 (commit `51038a2`, Django 5.2.17, DRF 3.16.1, 21 de 21 pruebas en verde).
 
+Revisado el 12 de octubre de 2026 (commit `5b2242a`): las referencias a líneas apuntan
+al código actual, y la sección 7 cuenta qué cambió cuando pusimos Nginx delante en el
+Taller 02.
+
 ---
 
 ## 1. Qué es un API Gateway y qué problema resuelve
@@ -70,7 +74,7 @@ demás es la aplicación web y puede quedar fuera.
 
 ## 3. La API no depende de sesión
 
-Esto no es una casualidad de configuración, es explícito en `config/settings.py:45`:
+Esto no es una casualidad de configuración, es explícito en `config/settings.py:50`:
 
 ```python
 REST_FRAMEWORK = {
@@ -120,7 +124,7 @@ una petición que nunca va a funcionar, y en el peor caso abriría el circuito p
 de un cliente que escribió mal un id.
 
 El caso más caro es el `409`. `ConflictoNegocio` se lanza, entre otros motivos, cuando
-ya existe un pase pagado para ese evento (`ventas/services.py:41`). Si eso viajara como
+ya existe un pase pagado para ese evento (`ventas/services.py:48`). Si eso viajara como
 `503`, el Gateway lo interpretaría como fallo transitorio y reintentaría: cobrar dos
 veces al mismo usuario. `409` le dice al Gateway exactamente lo contrario, que el
 problema es el estado y que reintentar no sirve.
@@ -141,7 +145,7 @@ except ValueError as exc:
 ```
 
 La capa HTML traduce las mismas excepciones a su propio vocabulario en
-`ventas/views.py:29` y `ventas/views.py:41`, sin que el dominio se entere de que existen
+`ventas/views.py:25` y `ventas/views.py:33`, sin que el dominio se entere de que existen
 dos consumidores. Agregar un tercer consumidor, por ejemplo un cliente gRPC, es agregar
 un tercer mapa, no tocar el negocio.
 
@@ -255,7 +259,8 @@ del backend es reconstruirla por marca de tiempo.
 
 **Sonda de salud.** No existe una ruta barata tipo `/health` que responda sin tocar la
 base de datos. El Gateway la necesita para decidir si una instancia sigue en el
-balanceo.
+balanceo. (El microservicio Flask ya tiene `GET /api/v2/pronosticos/salud`; Django
+sigue sin una.)
 
 **Ubicación de las rutas.** `/api/v1/` está declarado dentro de `ventas/urls.py`, mezclado
 con las rutas HTML, porque hoy hay una sola app. Cuando haya más, el prefijo debería ser
@@ -271,3 +276,30 @@ esquema, paginación, salud, correlación) es aditivo: se agrega sin reescribir 
 dominio, porque nada de eso vive dentro del dominio. Esa es exactamente la propiedad que
 buscábamos con la separación descrita en
 [[Justificación de la estructura de carpetas]].
+
+---
+
+## 7. Lo que cambió con el Taller 02
+
+En el Taller 02 pusimos Nginx delante de Django y del nuevo microservicio Flask. No es un
+API Gateway completo, pero ya hace la parte de enrutamiento que describe esta página, y
+sirvió para comprobar si las decisiones de arriba aguantaban.
+
+**El prefijo de versión pagó lo que prometía.** La sección 2 decía que con `/api/v1/` ya
+definido, enrutar sería una línea y que `v2` podría convivir con `v1`. Así fue: en
+`nginx/nginx.conf` la ruta estrangulada es un solo `location /api/v2/pronosticos` y todo
+lo demás cae en Django por defecto. Ningún cliente de `/api/v1/` tuvo que cambiar.
+
+**Una sola puerta pública.** Django y Flask no publican puertos en
+`docker-compose.yml`; solo Nginx escucha en el `80`. Es la propiedad básica de un Gateway:
+el cliente no conoce direcciones de servicios.
+
+**Los códigos de estado se mantuvieron honestos al cruzar el proxy.** Nginx no reescribe
+respuestas, así que el `409` de la compra y el `400` del microservicio llegan intactos al
+cliente. El microservicio además devuelve todos sus errores con la misma forma JSON
+(`{"error": {"codigo", "mensaje"}}`), incluidos `404`, `405` y `500`.
+
+**Lo que Nginx no resuelve.** Sigue sin haber identidad, autenticación, límite de tasa,
+esquema OpenAPI ni cabecera de correlación. Todo lo de la sección 6 sigue pendiente salvo
+la sonda de salud del microservicio. El detalle de la migración está en
+[[Migración a Microservicios (Strangler Pattern)]].
