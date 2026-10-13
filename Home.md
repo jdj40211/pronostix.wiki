@@ -18,6 +18,7 @@ premium) pasan por una pasarela de pago propia.
 | [[Justificación de la estructura de carpetas]] | Por qué `domain/`, `infra/` y `api/` sobre el `models / views / urls` de Django, con qué criterio se reparte cada archivo, y qué prueba respalda cada afirmación |
 | [[Implementación del Patrón Creacional]] | Diagrama de secuencia de la funcionalidad más compleja: la compra de un pase premium, desde la petición hasta la captura del pago |
 | [[Preparación para un API Gateway]] | Qué decisiones del código permiten poner la API detrás de un Gateway sin reescribirla, y qué falta de verdad para tenerlo |
+| [[Migración a Microservicios (Strangler Pattern)]] | Matriz de decisión entre cinco módulos, por qué el motor de pronósticos sale a Flask, y cómo Nginx reparte `/api/v1/` y `/api/v2/` en Docker Compose |
 
 ---
 
