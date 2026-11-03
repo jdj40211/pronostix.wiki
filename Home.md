@@ -5,7 +5,7 @@ probabilidades por mercado; nunca recibe apuestas. Los cobros (suscripción y pa
 premium) pasan por una pasarela de pago propia.
 
 - **Repositorio:** [jdj40211/pronostix](https://github.com/jdj40211/pronostix)
-- **Stack:** Django 5.2.17 + DRF 3.16.1 (monolito), Flask 3 (microservicio de pronósticos), Nginx, PostgreSQL 15, rama `main`
+- **Stack:** Django 5.2.17 + DRF 3.16.1 (monolito), Flask 3 (microservicio de pronósticos), Nginx, PostgreSQL 15, Redis + Celery, rama `main`
 - **Equipo:** Juan David Sierra, Juan José Palacio, Camilo Soto
 - **Curso:** Tópicos Especiales en Ingeniería de Software, EAFIT 2026-2
 
@@ -30,6 +30,12 @@ la tabla es el orden en que se fue construyendo el sistema.
 |---|---|
 | [[Migración a Microservicios (Strangler Pattern)]] | Matriz de decisión entre cinco módulos, por qué el motor de pronósticos sale a Flask, y cómo Nginx reparte `/api/v1/` y `/api/v2/` en Docker Compose |
 
+### Entregable 2: integración y resiliencia
+
+| Página | Qué responde |
+|---|---|
+| [[Entregable 2 Integración y Resiliencia]] | Celery + Redis, API propia y consumo del aliado, Adapter a TheSportsDB, i18n ES/EN y despliegue Swarm/AWS |
+
 ---
 
 ## Arquitectura actual
@@ -40,11 +46,13 @@ flowchart LR
     N -->|"/ , /api/v1/*"| D[Django<br/>monolito]
     N -->|"/api/v2/pronosticos*"| F[Flask<br/>motor de pronósticos]
     D --> P[(PostgreSQL)]
+    D --> R[(Redis)]
+    W[CeleryWorker] --> R
 ```
 
 Nginx es la única puerta pública. Lo que ya se estranguló (el motor de pronósticos) va a
-Flask; todo lo demás sigue en Django. El detalle está en
-[[Migración a Microservicios (Strangler Pattern)]].
+Flask; la compra dispara una tarea Celery. El detalle del Entregable 2 está en
+[[Entregable 2 Integración y Resiliencia]].
 
 ---
 

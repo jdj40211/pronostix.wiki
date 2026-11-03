@@ -8,6 +8,9 @@
 **Taller 02: Strangler Pattern**
 - [[Migración a Microservicios (Strangler Pattern)]]
 
+**Entregable 2**
+- [[Entregable 2 Integración y Resiliencia]]
+
 **Código**
 - [Repositorio](https://github.com/jdj40211/pronostix)
 - [README](https://github.com/jdj40211/pronostix#readme)
