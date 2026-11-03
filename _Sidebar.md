@@ -10,6 +10,7 @@
 
 **Entregable 2**
 - [[Entregable 2 Integración y Resiliencia]]
+- [[Bono Migración 70 Microservicios]]
 
 **Código**
 - [Repositorio](https://github.com/jdj40211/pronostix)

@@ -4,6 +4,10 @@ Pronostix evoluciona el Strangler del Taller 02 con comunicación asíncrona
 (Celery + Redis), integración entre equipos (API propia + consumo del aliado),
 consumo de un tercero vía Adapter, i18n bilingüe y artefactos para AWS Swarm.
 
+Además, el **bono >70 %** ya está cubierto: pagos, catálogo, estadísticas y
+pronósticos corren como microservicios Flask. Detalle en
+[[Bono Migración 70 Microservicios]].
+
 ---
 
 ## 1. Arquitectura actual

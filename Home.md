@@ -35,6 +35,7 @@ la tabla es el orden en que se fue construyendo el sistema.
 | Página | Qué responde |
 |---|---|
 | [[Entregable 2 Integración y Resiliencia]] | Celery + Redis, API propia y consumo del aliado, Adapter a TheSportsDB, i18n ES/EN y despliegue Swarm/AWS |
+| [[Bono Migración 70 Microservicios]] | Cómo se pasó de 1 a 4 microservicios Flask (>70 % de la lógica fuera de Django) |
 
 ---
 
